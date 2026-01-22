@@ -31,7 +31,7 @@ export function useFocusSession({
 }: UseFocusSessionOptions) {
   const [session, setSession] = useState<FocusSession | null>(null);
   const [phase, setPhase] = useState<SessionPhase>('idle');
-  const [countdown, setCountdown] = useState(3);
+  const [countdown, setCountdown] = useState(0.5);
   const sessionRef = useRef<FocusSession | null>(null);
   const phaseRef = useRef<SessionPhase>('idle');
   const timeRemainingRef = useRef<number>(duration);

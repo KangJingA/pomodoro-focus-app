@@ -3,7 +3,6 @@ import { TimerDisplay } from '@/components/timer/TimerDisplay';
 import Colors from '@/constants/Colors';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import { useFocusSession } from '@/hooks/useFocusSession';
-import { SessionStatus } from '@/types/session';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useEffect, useRef } from 'react';
 import {
@@ -118,19 +117,6 @@ export default function FocusScreen() {
                 Give Up
               </Text>
             </TouchableOpacity>
-          </View>
-        );
-
-      case 'ended':
-        return (
-          <View style={styles.phaseContainer}>
-            <Text style={[styles.phaseTitle, { color: colors.text }]}>
-              {session?.status === SessionStatus.COMPLETED
-                ? 'Session Complete!'
-                : session?.status === SessionStatus.FAILED
-                  ? 'Session Failed'
-                  : 'Session Ended'}
-            </Text>
           </View>
         );
 

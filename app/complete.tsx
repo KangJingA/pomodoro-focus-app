@@ -40,12 +40,14 @@ export default function CompleteScreen() {
 
   const isCompleted = session.status === SessionStatus.COMPLETED;
   const isFailed = session.status === SessionStatus.FAILED;
+  const isCancelled = session.status === SessionStatus.CANCELLED;
 
   const statusIcon = isCompleted ? 'checkmark-circle' : 'close-circle';
   const statusColor = isCompleted ? colors.success : colors.danger;
   const statusTitle = isCompleted ? 'Session Complete!' : 'Session Failed';
   const statusSubtitle = isCompleted
-    ? 'Great job staying focused!'
+    ? 'Great job staying focused!' : isCancelled
+    ? 'You gave up too early'
     : 'You reached the maximum number of penalties';
 
   const formatDuration = (seconds: number): string => {
@@ -76,7 +78,7 @@ export default function CompleteScreen() {
   };
 
   const handleGoHome = () => {
-    router.replace('/');
+    router.replace('/(tabs)');
   };
 
   return (
@@ -107,7 +109,7 @@ export default function CompleteScreen() {
               Total Penalties
             </Text>
             <Text style={[styles.statValue, { color: colors.text }]}>
-              {session.penalties.length} / {session.maxPenalties}
+              {isCancelled ? "-" : session.penalties.length} / {session.maxPenalties}
             </Text>
           </View>
           {session.penalties.length > 0 && (
