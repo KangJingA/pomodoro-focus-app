@@ -1,22 +1,22 @@
-import { useState, useCallback, useRef, useEffect } from 'react';
-import { v4 as uuidv4 } from 'uuid';
+import * as Crypto from 'expo-crypto';
 import * as Haptics from 'expo-haptics';
-import { useMotionDetection } from './useMotionDetection';
-import { useTouchDetection } from './useTouchDetection';
-import { useAppState } from './useAppState';
-import { useTimer } from './useTimer';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSessionStore } from '../store/useSessionStore';
 import { useSettingsStore } from '../store/useSettingsStore';
 import {
   FocusSession,
-  Penalty,
-  PenaltyType,
-  SessionStatus,
-  SessionId,
-  PenaltyId,
-  SessionPhase,
   MotionCalibration,
+  Penalty,
+  PenaltyId,
+  PenaltyType,
+  SessionId,
+  SessionPhase,
+  SessionStatus,
 } from '../types/session';
+import { useAppState } from './useAppState';
+import { useMotionDetection } from './useMotionDetection';
+import { useTimer } from './useTimer';
+import { useTouchDetection } from './useTouchDetection';
 
 interface UseFocusSessionOptions {
   duration: number; // seconds
@@ -34,6 +34,7 @@ export function useFocusSession({
   const [countdown, setCountdown] = useState(3);
   const sessionRef = useRef<FocusSession | null>(null);
   const phaseRef = useRef<SessionPhase>('idle');
+  const timeRemainingRef = useRef<number>(duration);
 
   const { saveSession } = useSessionStore();
   const {
@@ -121,13 +122,18 @@ export function useFocusSession({
     onComplete: () => endSession(SessionStatus.COMPLETED),
   });
 
+  // Keep timeRemaining ref in sync for endSession callback
+  useEffect(() => {
+    timeRemainingRef.current = timeRemaining;
+  }, [timeRemaining]);
+
   // App state handling
   useAppState({
     onBackground: () => {
       if (phaseRef.current === 'active') {
         // Add background penalty
         const penalty: Penalty = {
-          id: uuidv4() as PenaltyId,
+          id: Crypto.randomUUID() as PenaltyId,
           type: PenaltyType.APP_BACKGROUND,
           timestamp: Date.now(),
         };
@@ -135,16 +141,6 @@ export function useFocusSession({
       }
     },
   });
-
-  // Watch for session failure
-  useEffect(() => {
-    if (
-      session?.penalties.length === maxPenalties &&
-      phase === 'active'
-    ) {
-      endSession(SessionStatus.FAILED);
-    }
-  }, [session?.penalties.length, maxPenalties, phase]);
 
   // End session
   const endSession = useCallback(
@@ -160,7 +156,7 @@ export function useFocusSession({
 
         const finalSession: FocusSession = {
           ...prev,
-          actualDuration: duration - timeRemaining,
+          actualDuration: duration - timeRemainingRef.current,
           endTime: Date.now(),
           status,
         };
@@ -176,13 +172,22 @@ export function useFocusSession({
     },
     [
       duration,
-      timeRemaining,
       pauseTimer,
       stopMotionDetection,
       saveSession,
       onSessionEnd,
     ]
   );
+
+  // Watch for session failure
+  useEffect(() => {
+    if (
+      session?.penalties.length === maxPenalties &&
+      phase === 'active'
+    ) {
+      endSession(SessionStatus.FAILED);
+    }
+  }, [session?.penalties.length, maxPenalties, phase, endSession]);
 
   // Start session flow
   const startSession = useCallback(async () => {
@@ -196,7 +201,7 @@ export function useFocusSession({
 
     // Initialize session
     const newSession: FocusSession = {
-      id: uuidv4() as SessionId,
+      id: Crypto.randomUUID() as SessionId,
       plannedDuration: duration,
       actualDuration: 0,
       startTime: Date.now(),
