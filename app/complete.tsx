@@ -1,17 +1,17 @@
+import Colors from '@/constants/Colors';
+import { useColorScheme } from '@/hooks/useColorScheme';
+import { useSessionStore } from '@/store/useSessionStore';
+import { PenaltyType, SessionId, SessionStatus } from '@/types/session';
+import { Ionicons } from '@expo/vector-icons';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import React from 'react';
 import {
-  View,
-  Text,
   StyleSheet,
+  Text,
   TouchableOpacity,
-  SafeAreaView,
+  View,
 } from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
-import { useColorScheme } from '@/hooks/useColorScheme';
-import Colors from '@/constants/Colors';
-import { useSessionStore } from '@/store/useSessionStore';
-import { SessionStatus, PenaltyType, SessionId } from '@/types/session';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 export default function CompleteScreen() {
   const router = useRouter();

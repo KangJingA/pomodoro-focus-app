@@ -1,18 +1,18 @@
-import React, { useEffect } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
-  SafeAreaView,
-} from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useColorScheme } from '@/hooks/useColorScheme';
-import Colors from '@/constants/Colors';
-import { TimerDisplay } from '@/components/timer/TimerDisplay';
 import { PenaltyIndicator } from '@/components/focus/PenaltyIndicator';
+import { TimerDisplay } from '@/components/timer/TimerDisplay';
+import Colors from '@/constants/Colors';
+import { useColorScheme } from '@/hooks/useColorScheme';
 import { useFocusSession } from '@/hooks/useFocusSession';
 import { SessionStatus } from '@/types/session';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import React, { useEffect } from 'react';
+import {
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 export default function FocusScreen() {
   const router = useRouter();
