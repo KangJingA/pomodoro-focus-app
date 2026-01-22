@@ -78,7 +78,7 @@ export default function CompleteScreen() {
   };
 
   const handleGoHome = () => {
-    router.replace('/(tabs)');
+    router.back()
   };
 
   return (
