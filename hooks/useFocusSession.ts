@@ -1,4 +1,4 @@
-import * as Crypto from 'expo-crypto';
+import { randomUUID } from 'expo-crypto';
 import * as Haptics from 'expo-haptics';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSessionStore } from '../store/useSessionStore';
@@ -133,7 +133,7 @@ export function useFocusSession({
       if (phaseRef.current === 'active') {
         // Add background penalty
         const penalty: Penalty = {
-          id: Crypto.randomUUID() as PenaltyId,
+          id: randomUUID() as PenaltyId,
           type: PenaltyType.APP_BACKGROUND,
           timestamp: Date.now(),
         };
@@ -151,24 +151,25 @@ export function useFocusSession({
       pauseTimer();
       stopMotionDetection();
 
-      setSession((prev) => {
-        if (!prev) return prev;
+      // Create final session
+      const currentSession = sessionRef.current;
+      if (!currentSession) return;
 
-        const finalSession: FocusSession = {
-          ...prev,
-          actualDuration: duration - timeRemainingRef.current,
-          endTime: Date.now(),
-          status,
-        };
+      const finalSession: FocusSession = {
+        ...currentSession,
+        actualDuration: duration - timeRemainingRef.current,
+        endTime: Date.now(),
+        status,
+      };
 
-        // Save to storage
-        saveSession(finalSession);
+      // Update local state
+      setSession(finalSession);
 
-        // Callback
-        onSessionEnd?.(finalSession);
+      // Save to storage (outside of setState to avoid updating other components during render)
+      saveSession(finalSession);
 
-        return finalSession;
-      });
+      // Callback
+      onSessionEnd?.(finalSession);
     },
     [
       duration,
@@ -201,7 +202,7 @@ export function useFocusSession({
 
     // Initialize session
     const newSession: FocusSession = {
-      id: Crypto.randomUUID() as SessionId,
+      id: randomUUID() as SessionId,
       plannedDuration: duration,
       actualDuration: 0,
       startTime: Date.now(),

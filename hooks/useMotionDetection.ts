@@ -1,12 +1,12 @@
-import { useEffect, useCallback, useRef, useState } from 'react';
-import { v4 as uuidv4 } from 'uuid';
+import { randomUUID } from 'expo-crypto';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { motionService } from '../services/motion/MotionService';
 import {
-  MotionEvent,
   CalibrationResult,
+  MotionEvent,
   Penalty,
-  PenaltyType,
   PenaltyId,
+  PenaltyType,
   SensitivityLevel,
 } from '../types/session';
 
@@ -52,7 +52,7 @@ export function useMotionDetection({
 
       if (onPenaltyRef.current) {
         const penalty: Penalty = {
-          id: uuidv4() as PenaltyId,
+          id: randomUUID() as PenaltyId,
           type: PenaltyType.MOTION,
           timestamp: event.timestamp,
           motionData: {

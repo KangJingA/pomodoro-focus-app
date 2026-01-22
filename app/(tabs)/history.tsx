@@ -1,19 +1,19 @@
-import React from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  SectionList,
-  SafeAreaView,
-} from 'react-native';
-import { useRouter } from 'expo-router';
-import { format, isToday, isYesterday, startOfDay } from 'date-fns';
-import { useColorScheme } from '@/hooks/useColorScheme';
-import Colors from '@/constants/Colors';
-import { useSessionStore } from '@/store/useSessionStore';
 import { SessionCard } from '@/components/history/SessionCard';
 import { StatsOverview } from '@/components/history/StatsOverview';
+import Colors from '@/constants/Colors';
+import { useColorScheme } from '@/hooks/useColorScheme';
+import { useSessionStore } from '@/store/useSessionStore';
 import { FocusSession } from '@/types/session';
+import { format, isToday, isYesterday, startOfDay } from 'date-fns';
+import { useRouter } from 'expo-router';
+import React from 'react';
+import {
+  SectionList,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 interface SectionData {
   title: string;

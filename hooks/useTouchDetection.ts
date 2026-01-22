@@ -1,7 +1,7 @@
-import { useCallback, useRef, useMemo } from 'react';
-import { PanResponder, GestureResponderEvent } from 'react-native';
-import { v4 as uuidv4 } from 'uuid';
-import { Penalty, PenaltyType, PenaltyId } from '../types/session';
+import { randomUUID } from 'expo-crypto';
+import { useCallback, useMemo, useRef } from 'react';
+import { GestureResponderEvent, PanResponder } from 'react-native';
+import { Penalty, PenaltyId, PenaltyType } from '../types/session';
 
 interface UseTouchDetectionOptions {
   onPenalty?: (penalty: Penalty) => void;
@@ -39,7 +39,7 @@ export function useTouchDetection({
       lastTouchRef.current = now;
 
       const penalty: Penalty = {
-        id: uuidv4() as PenaltyId,
+        id: randomUUID() as PenaltyId,
         type: PenaltyType.TOUCH,
         timestamp: now,
         touchData: {

@@ -5,7 +5,7 @@ import { useColorScheme } from '@/hooks/useColorScheme';
 import { useFocusSession } from '@/hooks/useFocusSession';
 import { SessionStatus } from '@/types/session';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import {
   StyleSheet,
   Text,
@@ -18,6 +18,7 @@ export default function FocusScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ duration: string }>();
   const duration = parseInt(params.duration || '1500', 10);
+  const hasStartedRef = useRef(false);
 
   const colorScheme = useColorScheme() ?? 'light';
   const colors = Colors[colorScheme];
@@ -43,9 +44,12 @@ export default function FocusScreen() {
     },
   });
 
-  // Start session when screen loads
+  // Start session when screen loads (only once)
   useEffect(() => {
-    startSession();
+    if (!hasStartedRef.current) {
+      hasStartedRef.current = true;
+      startSession();
+    }
   }, []);
 
   const handleGiveUp = () => {
