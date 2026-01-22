@@ -1,31 +1,118 @@
-import { StyleSheet } from 'react-native';
+import React, { useState } from 'react';
+import { View, Text, StyleSheet, TouchableOpacity, SafeAreaView } from 'react-native';
+import { useRouter } from 'expo-router';
+import { useColorScheme } from '@/hooks/useColorScheme';
+import Colors from '@/constants/Colors';
+import { TimerDisplay } from '@/components/timer/TimerDisplay';
+import { DurationPicker } from '@/components/timer/DurationPicker';
+import { useSettingsStore } from '@/store/useSettingsStore';
+import { useSessionStore } from '@/store/useSessionStore';
 
-import EditScreenInfo from '@/components/EditScreenInfo';
-import { Text, View } from '@/components/Themed';
+export default function HomeScreen() {
+  const router = useRouter();
+  const colorScheme = useColorScheme() ?? 'light';
+  const colors = Colors[colorScheme];
 
-export default function TabOneScreen() {
+  const { defaultDuration, setDefaultDuration } = useSettingsStore();
+  const { statistics } = useSessionStore();
+  const [selectedDuration, setSelectedDuration] = useState(defaultDuration);
+
+  const handleDurationChange = (duration: number) => {
+    setSelectedDuration(duration);
+    setDefaultDuration(duration);
+  };
+
+  const handleStartFocus = () => {
+    router.push({
+      pathname: '/focus',
+      params: { duration: selectedDuration },
+    });
+  };
+
+  const formatTotalTime = (seconds: number): string => {
+    const hours = Math.floor(seconds / 3600);
+    const mins = Math.floor((seconds % 3600) / 60);
+    if (hours > 0) {
+      return `${hours}h ${mins}m`;
+    }
+    return `${mins}m`;
+  };
+
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Tab One</Text>
-      <View style={styles.separator} lightColor="#eee" darkColor="rgba(255,255,255,0.1)" />
-      <EditScreenInfo path="app/(tabs)/index.tsx" />
-    </View>
+    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
+      <View style={styles.content}>
+        <View style={styles.timerSection}>
+          <TimerDisplay timeInSeconds={selectedDuration} size="large" />
+          <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
+            Focus Duration
+          </Text>
+        </View>
+
+        <View style={styles.pickerSection}>
+          <DurationPicker
+            selectedDuration={selectedDuration}
+            onDurationChange={handleDurationChange}
+          />
+        </View>
+
+        <TouchableOpacity
+          style={[styles.startButton, { backgroundColor: colors.primary }]}
+          onPress={handleStartFocus}
+          activeOpacity={0.8}
+        >
+          <Text style={styles.startButtonText}>Start Focus</Text>
+        </TouchableOpacity>
+
+        {statistics.totalFocusTime > 0 && (
+          <View style={styles.statsPreview}>
+            <Text style={[styles.statsText, { color: colors.textSecondary }]}>
+              Today: {formatTotalTime(statistics.totalFocusTime)} focused
+            </Text>
+          </View>
+        )}
+      </View>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    alignItems: 'center',
+  },
+  content: {
+    flex: 1,
     justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 20,
   },
-  title: {
-    fontSize: 20,
-    fontWeight: 'bold',
+  timerSection: {
+    alignItems: 'center',
+    marginBottom: 40,
   },
-  separator: {
-    marginVertical: 30,
-    height: 1,
-    width: '80%',
+  subtitle: {
+    fontSize: 16,
+    marginTop: 12,
+  },
+  pickerSection: {
+    width: '100%',
+    marginBottom: 40,
+  },
+  startButton: {
+    paddingVertical: 16,
+    paddingHorizontal: 48,
+    borderRadius: 32,
+    minWidth: 200,
+    alignItems: 'center',
+  },
+  startButtonText: {
+    color: '#fff',
+    fontSize: 18,
+    fontWeight: '600',
+  },
+  statsPreview: {
+    marginTop: 32,
+  },
+  statsText: {
+    fontSize: 14,
   },
 });

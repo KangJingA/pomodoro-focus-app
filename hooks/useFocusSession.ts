@@ -1,0 +1,286 @@
+import { useState, useCallback, useRef, useEffect } from 'react';
+import { v4 as uuidv4 } from 'uuid';
+import * as Haptics from 'expo-haptics';
+import { useMotionDetection } from './useMotionDetection';
+import { useTouchDetection } from './useTouchDetection';
+import { useAppState } from './useAppState';
+import { useTimer } from './useTimer';
+import { useSessionStore } from '../store/useSessionStore';
+import { useSettingsStore } from '../store/useSettingsStore';
+import {
+  FocusSession,
+  Penalty,
+  PenaltyType,
+  SessionStatus,
+  SessionId,
+  PenaltyId,
+  SessionPhase,
+  MotionCalibration,
+} from '../types/session';
+
+interface UseFocusSessionOptions {
+  duration: number; // seconds
+  maxPenalties?: number;
+  onSessionEnd?: (session: FocusSession) => void;
+}
+
+export function useFocusSession({
+  duration,
+  maxPenalties = 5,
+  onSessionEnd,
+}: UseFocusSessionOptions) {
+  const [session, setSession] = useState<FocusSession | null>(null);
+  const [phase, setPhase] = useState<SessionPhase>('idle');
+  const [countdown, setCountdown] = useState(3);
+  const sessionRef = useRef<FocusSession | null>(null);
+  const phaseRef = useRef<SessionPhase>('idle');
+
+  const { saveSession } = useSessionStore();
+  const {
+    motionSensitivity,
+    touchDetectionEnabled,
+    hapticFeedbackEnabled,
+  } = useSettingsStore();
+
+  // Keep refs in sync for callbacks
+  useEffect(() => {
+    sessionRef.current = session;
+  }, [session]);
+
+  useEffect(() => {
+    phaseRef.current = phase;
+  }, [phase]);
+
+  // Haptic feedback helper
+  const triggerHaptic = useCallback(
+    (style: 'light' | 'medium' | 'heavy') => {
+      if (!hapticFeedbackEnabled) return;
+      const impactStyle =
+        style === 'light'
+          ? Haptics.ImpactFeedbackStyle.Light
+          : style === 'medium'
+            ? Haptics.ImpactFeedbackStyle.Medium
+            : Haptics.ImpactFeedbackStyle.Heavy;
+      Haptics.impactAsync(impactStyle);
+    },
+    [hapticFeedbackEnabled]
+  );
+
+  // Handle penalty from any source
+  const handlePenalty = useCallback(
+    (penalty: Penalty) => {
+      if (phaseRef.current !== 'active' || !sessionRef.current) return;
+
+      setSession((prev) => {
+        if (!prev) return prev;
+
+        const newPenalties = [...prev.penalties, penalty];
+        const shouldEnd = newPenalties.length >= maxPenalties;
+
+        // Trigger haptic feedback
+        triggerHaptic(shouldEnd ? 'heavy' : 'medium');
+
+        return {
+          ...prev,
+          penalties: newPenalties,
+          status: shouldEnd ? SessionStatus.FAILED : SessionStatus.IN_PROGRESS,
+        };
+      });
+    },
+    [maxPenalties, triggerHaptic]
+  );
+
+  // Motion detection
+  const {
+    isCalibrating,
+    isCalibrated,
+    startCalibration,
+    startDetection: startMotionDetection,
+    stopDetection: stopMotionDetection,
+  } = useMotionDetection({
+    sensitivity: motionSensitivity,
+    onPenalty: handlePenalty,
+    enabled: phase === 'active',
+  });
+
+  // Touch detection
+  const { panHandlers } = useTouchDetection({
+    onPenalty: handlePenalty,
+    enabled: phase === 'active' && touchDetectionEnabled,
+  });
+
+  // Timer
+  const {
+    timeRemaining,
+    isRunning,
+    progress,
+    start: startTimer,
+    pause: pauseTimer,
+  } = useTimer({
+    initialTime: duration,
+    onComplete: () => endSession(SessionStatus.COMPLETED),
+  });
+
+  // App state handling
+  useAppState({
+    onBackground: () => {
+      if (phaseRef.current === 'active') {
+        // Add background penalty
+        const penalty: Penalty = {
+          id: uuidv4() as PenaltyId,
+          type: PenaltyType.APP_BACKGROUND,
+          timestamp: Date.now(),
+        };
+        handlePenalty(penalty);
+      }
+    },
+  });
+
+  // Watch for session failure
+  useEffect(() => {
+    if (
+      session?.penalties.length === maxPenalties &&
+      phase === 'active'
+    ) {
+      endSession(SessionStatus.FAILED);
+    }
+  }, [session?.penalties.length, maxPenalties, phase]);
+
+  // End session
+  const endSession = useCallback(
+    (status: SessionStatus) => {
+      if (phaseRef.current !== 'active' && phaseRef.current !== 'countdown') return;
+
+      setPhase('ended');
+      pauseTimer();
+      stopMotionDetection();
+
+      setSession((prev) => {
+        if (!prev) return prev;
+
+        const finalSession: FocusSession = {
+          ...prev,
+          actualDuration: duration - timeRemaining,
+          endTime: Date.now(),
+          status,
+        };
+
+        // Save to storage
+        saveSession(finalSession);
+
+        // Callback
+        onSessionEnd?.(finalSession);
+
+        return finalSession;
+      });
+    },
+    [
+      duration,
+      timeRemaining,
+      pauseTimer,
+      stopMotionDetection,
+      saveSession,
+      onSessionEnd,
+    ]
+  );
+
+  // Start session flow
+  const startSession = useCallback(async () => {
+    // Create empty calibration placeholder
+    const emptyCalibration: MotionCalibration = {
+      timestamp: 0,
+      accelerometer: { x: 0, y: 0, z: 0 },
+      gyroscope: { x: 0, y: 0, z: 0 },
+      orientation: 'face-up',
+    };
+
+    // Initialize session
+    const newSession: FocusSession = {
+      id: uuidv4() as SessionId,
+      plannedDuration: duration,
+      actualDuration: 0,
+      startTime: Date.now(),
+      endTime: null,
+      status: SessionStatus.IN_PROGRESS,
+      penalties: [],
+      maxPenalties,
+      calibration: emptyCalibration,
+    };
+
+    setSession(newSession);
+    setPhase('calibrating');
+
+    // Calibrate motion sensors
+    const calibrationResult = await startCalibration();
+
+    if (!calibrationResult.success) {
+      setPhase('idle');
+      return { success: false, error: calibrationResult.message };
+    }
+
+    // Update session with calibration data
+    setSession((prev) =>
+      prev
+        ? {
+            ...prev,
+            calibration: calibrationResult.baseline,
+          }
+        : prev
+    );
+
+    // Brief countdown before starting
+    setPhase('countdown');
+    setCountdown(3);
+
+    // Countdown
+    await new Promise<void>((resolve) => {
+      let count = 3;
+      const interval = setInterval(() => {
+        count--;
+        setCountdown(count);
+        if (count <= 0) {
+          clearInterval(interval);
+          resolve();
+        }
+      }, 1000);
+    });
+
+    // Start active session
+    setPhase('active');
+    startTimer();
+    startMotionDetection();
+
+    return { success: true };
+  }, [
+    duration,
+    maxPenalties,
+    startCalibration,
+    startTimer,
+    startMotionDetection,
+  ]);
+
+  // Cancel session
+  const cancelSession = useCallback(() => {
+    endSession(SessionStatus.CANCELLED);
+  }, [endSession]);
+
+  return {
+    session,
+    phase,
+    countdown,
+    timeRemaining,
+    progress,
+    isCalibrating,
+    isRunning,
+    penalties: session?.penalties ?? [],
+    penaltyCount: session?.penalties.length ?? 0,
+    maxPenalties,
+
+    // Actions
+    startSession,
+    cancelSession,
+
+    // Touch handlers for the focus screen
+    panHandlers,
+  };
+}

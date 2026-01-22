@@ -1,28 +1,32 @@
 {
   "expo": {
-    "name": "pomodoro-focus-app",
+    "name": "Focus Timer",
     "slug": "pomodoro-focus-app",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "pomodorofocusapp",
+    "scheme": "focustimer",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "splash": {
       "image": "./assets/images/splash-icon.png",
       "resizeMode": "contain",
-      "backgroundColor": "#ffffff"
+      "backgroundColor": "#FF6B6B"
     },
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.focustimer.app",
+      "infoPlist": {
+        "NSMotionUsageDescription": "This app uses motion sensors to detect if the phone is moved during focus sessions."
+      }
     },
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-icon.png",
-        "backgroundColor": "#ffffff"
+        "backgroundColor": "#FF6B6B"
       },
       "edgeToEdgeEnabled": true,
-      "predictiveBackGestureEnabled": false
+      "package": "com.focustimer.app"
     },
     "web": {
       "bundler": "metro",
